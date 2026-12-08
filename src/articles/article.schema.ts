@@ -1,0 +1,90 @@
+import { z } from 'zod';
+
+// The shape of one article, identical to the website's src/content/news/*.js, so the website's
+// components render CMS articles unchanged. Changing a block type here means changing the
+// website's ArticleBody.jsx and the admin's BlockEditor.jsx too.
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const UPLOADED_IMAGE = /^\/uploads\/[\w-]+\.(jpg|png|webp)$/;
+
+const filled = z
+  .string({ error: 'Required' })
+  .trim()
+  .min(1, 'Required: fill it in');
+// Buttons link inside the website only ("/contact"); rules out "javascript:" and "//other.site".
+const internalLink = filled.regex(
+  /^\/(?!\/)/,
+  'Must start with "/", e.g. /contact',
+);
+
+/** A paragraph (text; *asterisks* for italics), a heading, a bulleted list, or a row of buttons. */
+export const blockSchema = z.union(
+  [
+    filled,
+    z.strictObject({ heading: filled }),
+    z.strictObject({
+      list: z.array(z.strictObject({ lead: filled, text: filled })).min(1),
+    }),
+    z.strictObject({
+      actions: z
+        .array(z.strictObject({ label: filled, to: internalLink }))
+        .min(1),
+    }),
+  ],
+  {
+    error:
+      'Empty block, or a button link that does not start with "/": fill it in or remove it',
+  },
+);
+
+export const articleTextSchema = z.object({
+  title: filled.max(200),
+  category: filled.max(80),
+  /** 1–2 sentences: the card text, and the opening paragraph of the article page. */
+  excerpt: filled.max(600),
+  /** Empty: the website shows the excerpt with a "being prepared" note, kept out of search. */
+  body: z.array(blockSchema).max(300),
+});
+
+/** What the admin page sends to create or save an article. */
+export const articleInputSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .max(120)
+    .regex(
+      SLUG,
+      'Slug: lowercase letters, numbers and dashes only, e.g. armada-breakbulk-asia-2026',
+    ),
+  /** YYYY-MM-DD, or empty/null when there is no publication date yet. */
+  date: z
+    .union([
+      z.iso.date({ error: 'Must be a real date (YYYY-MM-DD), or left empty' }),
+      z.literal(''),
+      z.null(),
+    ])
+    .transform((value) => value || null),
+  featured: z.boolean(),
+  status: z.enum(['draft', 'published']),
+  cover: z.object(
+    {
+      src: z.string().regex(UPLOADED_IMAGE),
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+    },
+    { error: 'Upload a cover image' },
+  ),
+  en: articleTextSchema,
+  id: articleTextSchema, // Bahasa Indonesia, not a database id
+});
+
+export type Block = z.infer<typeof blockSchema>;
+export type ArticleText = z.infer<typeof articleTextSchema>;
+export type ArticleInput = z.infer<typeof articleInputSchema>;
+export type ArticleStatus = ArticleInput['status'];
+
+/** An article as the admin page reads it: the input plus its database id. */
+export interface Article extends ArticleInput {
+  articleId: number;
+  updatedAt: string;
+}

@@ -1,0 +1,89 @@
+import { articleInputSchema } from './article.schema.js';
+
+const valid = {
+  slug: 'armada-breakbulk-asia-2026',
+  date: '2026-11-23',
+  featured: true,
+  status: 'published',
+  cover: { src: '/uploads/3f1c.jpg', width: 1448, height: 1086 },
+  en: {
+    title: 'ARMADA Attends Breakbulk Asia 2026',
+    category: 'Industry Events',
+    excerpt: 'One or two sentences.',
+    body: [
+      'A paragraph with a *foreign term*.',
+      { heading: 'A section' },
+      { list: [{ lead: 'Shipping Agency:', text: 'fast port clearance.' }] },
+      { actions: [{ label: 'Contact us', to: '/contact' }] },
+    ],
+  },
+  id: { title: 'Judul', category: 'Kegiatan', excerpt: 'Ringkasan.', body: [] },
+};
+
+function messagesFor(input: unknown): string[] {
+  const result = articleInputSchema.safeParse(input);
+  return result.success
+    ? []
+    : result.error.issues.map((issue) => issue.message);
+}
+
+describe('articleInputSchema', () => {
+  it('accepts every block type the website renders', () => {
+    expect(articleInputSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it('trims text and turns an empty date into null', () => {
+    const parsed = articleInputSchema.parse({
+      ...valid,
+      date: '',
+      en: { ...valid.en, title: '  Spaced  ' },
+    });
+    expect(parsed.date).toBeNull();
+    expect(parsed.en.title).toBe('Spaced');
+  });
+
+  it('rejects an empty paragraph', () => {
+    expect(
+      messagesFor({ ...valid, en: { ...valid.en, body: ['   '] } }),
+    ).not.toEqual([]);
+  });
+
+  it('only allows buttons that link inside the website', () => {
+    for (const to of [
+      'javascript:alert(1)',
+      'https://other.site',
+      '//other.site',
+    ]) {
+      const body = [{ actions: [{ label: 'Go', to }] }];
+      expect(messagesFor({ ...valid, en: { ...valid.en, body } })).not.toEqual(
+        [],
+      );
+    }
+  });
+
+  it('rejects unknown block shapes and fields', () => {
+    const body = [{ heading: 'H', html: '<script></script>' }];
+    expect(messagesFor({ ...valid, en: { ...valid.en, body } })).not.toEqual(
+      [],
+    );
+  });
+
+  it('rejects slugs that are not URL-safe, and impossible dates', () => {
+    expect(messagesFor({ ...valid, slug: 'Bad Slug' })).not.toEqual([]);
+    expect(messagesFor({ ...valid, date: '2026-02-30' })).toEqual([
+      'Must be a real date (YYYY-MM-DD), or left empty',
+    ]);
+  });
+
+  it('requires an uploaded cover image', () => {
+    expect(messagesFor({ ...valid, cover: null })).toEqual([
+      'Upload a cover image',
+    ]);
+    expect(
+      messagesFor({
+        ...valid,
+        cover: { ...valid.cover, src: 'https://elsewhere/x.jpg' },
+      }),
+    ).not.toEqual([]);
+  });
+});
