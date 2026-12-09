@@ -20,6 +20,7 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:generate": "drizzle-kit generate",
+    "db:migrate": "node dist/cli/migrate.js",
     "create-admin": "node dist/cli/create-admin.js",
     "import-news": "node dist/cli/import-news.js",
     "admin:dev": "npm --prefix admin run dev",
