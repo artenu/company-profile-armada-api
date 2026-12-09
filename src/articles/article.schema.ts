@@ -46,37 +46,48 @@ export const articleTextSchema = z.object({
   body: z.array(blockSchema).max(300),
 });
 
+/** YYYY-MM-DD, or empty/null (and left out, for expiresOn) when there is none: null. */
+const optionalDate = z
+  .union([
+    z.iso.date({ error: 'Must be a real date (YYYY-MM-DD), or left empty' }),
+    z.literal(''),
+    z.null(),
+  ])
+  .optional()
+  .transform((value) => value || null);
+
 /** What the admin page sends to create or save an article. */
-export const articleInputSchema = z.object({
-  slug: z
-    .string()
-    .trim()
-    .max(120)
-    .regex(
-      SLUG,
-      'Slug: lowercase letters, numbers and dashes only, e.g. armada-breakbulk-asia-2026',
+export const articleInputSchema = z
+  .object({
+    slug: z
+      .string()
+      .trim()
+      .max(120)
+      .regex(
+        SLUG,
+        'Slug: lowercase letters, numbers and dashes only, e.g. armada-breakbulk-asia-2026',
+      ),
+    /** Publication date. Null: no date yet. */
+    date: optionalDate,
+    /** The day the article is taken down from the website (expiry.ts). Null: never. */
+    expiresOn: optionalDate,
+    featured: z.boolean(),
+    status: z.enum(['draft', 'published']),
+    cover: z.object(
+      {
+        src: z.string().regex(UPLOADED_IMAGE),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      },
+      { error: 'Upload a cover image' },
     ),
-  /** YYYY-MM-DD, or empty/null when there is no publication date yet. */
-  date: z
-    .union([
-      z.iso.date({ error: 'Must be a real date (YYYY-MM-DD), or left empty' }),
-      z.literal(''),
-      z.null(),
-    ])
-    .transform((value) => value || null),
-  featured: z.boolean(),
-  status: z.enum(['draft', 'published']),
-  cover: z.object(
-    {
-      src: z.string().regex(UPLOADED_IMAGE),
-      width: z.number().int().positive(),
-      height: z.number().int().positive(),
-    },
-    { error: 'Upload a cover image' },
-  ),
-  en: articleTextSchema,
-  id: articleTextSchema, // Bahasa Indonesia, not a database id
-});
+    en: articleTextSchema,
+    id: articleTextSchema, // Bahasa Indonesia, not a database id
+  })
+  .refine(({ date, expiresOn }) => !date || !expiresOn || expiresOn > date, {
+    path: ['expiresOn'],
+    message: 'The take-down date must be after the publication date',
+  });
 
 export type Block = z.infer<typeof blockSchema>;
 export type ArticleText = z.infer<typeof articleTextSchema>;
@@ -87,4 +98,6 @@ export type ArticleStatus = ArticleInput['status'];
 export interface Article extends ArticleInput {
   articleId: number;
   updatedAt: string;
+  /** Its take-down date has come: it is no longer on the website (expiry.ts). */
+  expired: boolean;
 }

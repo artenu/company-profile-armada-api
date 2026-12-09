@@ -3,6 +3,7 @@ import { Link, useBlocker, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
 import { BlockEditor } from '../components/BlockEditor'
 import { CoverField } from '../components/CoverField'
+import { formatDate, nextDay, todayInJakarta } from '../dates'
 import { articleListPath } from '../listState'
 
 const LANGUAGES = { en: 'English', id: 'Bahasa Indonesia' }
@@ -11,7 +12,8 @@ const EMPTY_TEXT = { title: '', category: '', excerpt: '', body: [] }
 function emptyArticle() {
   return {
     slug: '',
-    date: new Date().toISOString().slice(0, 10),
+    date: todayInJakarta(),
+    expiresOn: null,
     featured: false,
     status: 'draft',
     cover: null,
@@ -101,6 +103,9 @@ export function ArticleEditPage() {
   }
 
   const text = article[locale]
+  // Worked out here too, so the hint follows the date while it is being changed.
+  const expiresOn = article.expiresOn || null
+  const pastTakeDown = expiresOn !== null && expiresOn <= todayInJakarta()
 
   return (
     <form onSubmit={handleSubmit} noValidate>
@@ -153,6 +158,27 @@ export function ArticleEditPage() {
             Publication date
             <input type="date" value={article.date ?? ''} onChange={(e) => set('date', e.target.value)} />
             <span className="hint">Leave empty if there is no date yet: the site then shows none.</span>
+          </label>
+          <label className="field">
+            Take down on (optional)
+            <input
+              type="date"
+              value={article.expiresOn ?? ''}
+              min={article.date ? nextDay(article.date) : undefined}
+              onChange={(e) => set('expiresOn', e.target.value)}
+            />
+            {pastTakeDown && article.status === 'published' ? (
+              <span className="hint warning">
+                Taken down since {formatDate(expiresOn)}: not on the website. Clear the date or pick
+                a later one to bring it back.
+              </span>
+            ) : (
+              <span className="hint">
+                {expiresOn
+                  ? `Removed from the website from ${formatDate(expiresOn)} (00:00 WIB), automatically. It stays here in the CMS.`
+                  : 'Leave empty to keep the article on the website with no end date.'}
+              </span>
+            )}
           </label>
           <label className="field">
             Status

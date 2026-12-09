@@ -100,27 +100,24 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--brand);
+  margin: 0;
   text-decoration: none;
-  font-size: 1.1rem;
   flex-shrink: 0;
 }
-.brand-name span {
-  color: var(--ink);
-  font-weight: 600;
-}
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
+.brand-logo {
+  display: block;
   height: 32px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  width: auto;
+}
+.brand-tag {
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  background: var(--brand);
   color: var(--white);
-  font-size: 1rem;
-  letter-spacing: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
 }
 .menu {
   flex: 1;
@@ -363,6 +360,9 @@ a {
   font-weight: 400;
   margin: 0.35rem 0 0;
 }
+.hint.warning {
+  color: #8a4b00;
+}
 
 /* Article list: toolbar, table, footer */
 .card.list {
@@ -602,6 +602,11 @@ td > .badge:first-child {
   color: var(--muted);
   border: 1px solid var(--line);
 }
+.badge.expired {
+  background: #fff4e5;
+  color: #8a4b00;
+  border: 1px solid #f3d19e;
+}
 .badge.featured {
   background: #fdeced;
   color: var(--brand-dark);
@@ -771,8 +776,10 @@ textarea {
 }
 .login-card .brand {
   display: flex;
-  font-size: 1.4rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 1rem;
+}
+.login-card .brand-logo {
+  height: 40px;
 }
 .login-card .button {
   width: 100%;

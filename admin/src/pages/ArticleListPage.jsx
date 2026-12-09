@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { api } from '../api'
 import { Pagination } from '../components/Pagination'
+import { articleState, formatDate } from '../dates'
 import { rememberListSearch } from '../listState'
 
 // The whole list comes from the API at once (a company site has tens of articles, not thousands):
@@ -11,7 +12,9 @@ const STATUSES = [
   { value: 'all', label: 'All' },
   { value: 'published', label: 'Published' },
   { value: 'draft', label: 'Draft' },
+  { value: 'expired', label: 'Expired' },
 ]
+const STATE_LABELS = { published: 'Published', draft: 'Draft', expired: 'Expired' }
 const SORTS = [
   { value: 'newest', label: 'Date: newest first' },
   { value: 'oldest', label: 'Date: oldest first' },
@@ -33,14 +36,6 @@ const COMPARE = {
   updated: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
   title: (a, b) => a.en.title.localeCompare(b.en.title, 'en', { sensitivity: 'base' }),
 }
-
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-const formatDate = (value) => dateFormat.format(new Date(value))
 
 /** Reads the list settings from the URL, ignoring values that aren't allowed. */
 function useListParams() {
@@ -104,10 +99,10 @@ export function ArticleListPage() {
   }, [location.search])
 
   const counts = useMemo(() => {
-    const result = { all: 0, published: 0, draft: 0 }
+    const result = { all: 0, published: 0, draft: 0, expired: 0 }
     for (const article of articles ?? []) {
       result.all += 1
-      result[article.status] += 1
+      result[articleState(article)] += 1
     }
     return result
   }, [articles])
@@ -116,7 +111,7 @@ export function ArticleListPage() {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     return (articles ?? [])
       .filter((article) => {
-        if (status !== 'all' && article.status !== status) return false
+        if (status !== 'all' && articleState(article) !== status) return false
         if ((from || to) && !article.date) return false
         if (from && article.date < from) return false
         if (to && article.date > to) return false
@@ -319,9 +314,14 @@ export function ArticleListPage() {
                       <div className="muted small nowrap">Edited {formatDate(article.updatedAt)}</div>
                     </td>
                     <td className="cell-status" data-label="Status">
-                      <span className={`badge ${article.status}`}>
-                        {article.status === 'published' ? 'Published' : 'Draft'}
+                      <span className={`badge ${articleState(article)}`}>
+                        {STATE_LABELS[articleState(article)]}
                       </span>
+                      {article.expiresOn && article.status === 'published' && (
+                        <div className="muted small nowrap">
+                          {article.expired ? 'Since' : 'Until'} {formatDate(article.expiresOn)}
+                        </div>
+                      )}
                     </td>
                     <td className="cell-actions">
                       <div className="row-actions">

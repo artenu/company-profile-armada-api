@@ -26,7 +26,7 @@ export class AdminArticlesController {
 
   @Get('articles')
   list() {
-    return this.articles.list({ publishedOnly: false });
+    return this.articles.list({ liveOnly: false });
   }
 
   @Get('articles/:id')

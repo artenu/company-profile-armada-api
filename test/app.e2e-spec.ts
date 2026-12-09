@@ -8,6 +8,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import type { Database } from '../src/db/database.js';
+import { todayOnSite } from '../src/articles/expiry.js';
 import { articles, users } from '../src/db/schema.js';
 
 // Runs the real app against the DATABASE_URL in .env. It creates its own admin and articles
@@ -22,7 +23,10 @@ const email = `e2e-${randomUUID()}@example.com`;
 const password = 'a long e2e test password';
 const slug = `e2e-${randomUUID().slice(0, 8)}`;
 
-function article(status: 'draft' | 'published') {
+function article(
+  status: 'draft' | 'published',
+  expiresOn: string | null = null,
+) {
   const text = {
     title: 'E2E',
     category: 'Test',
@@ -31,7 +35,8 @@ function article(status: 'draft' | 'published') {
   };
   return {
     slug,
-    date: '2026-12-08',
+    date: '2020-01-01',
+    expiresOn,
     featured: false,
     status,
     cover: { src: '/uploads/e2e.jpg', width: 1600, height: 900 },
@@ -112,6 +117,24 @@ describe.skipIf(!process.env.DATABASE_URL)(
       );
       expect(listed.cover.src).toMatch(/^https?:\/\/.+\/uploads\/e2e\.jpg$/);
       expect(listed).not.toHaveProperty('status');
+      expect(listed).not.toHaveProperty('expiresOn');
+
+      // From its take-down date (today, Jakarta time) it leaves the website but stays in the CMS.
+      const expired = await request(server)
+        .put(`/api/admin/articles/${created.body.articleId}`)
+        .set('Cookie', cookie)
+        .send(article('published', todayOnSite()))
+        .expect(200);
+      expect(expired.body).toMatchObject({
+        expired: true,
+        status: 'published',
+      });
+      const publicExpired = await request(server)
+        .get('/api/articles')
+        .expect(200);
+      expect(
+        publicExpired.body.map((a: { slug: string }) => a.slug),
+      ).not.toContain(slug);
 
       await request(server)
         .post('/api/auth/sign-out')

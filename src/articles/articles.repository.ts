@@ -5,10 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, ne, or, sql } from 'drizzle-orm';
 import { isUniqueViolation, type Database } from '../db/database.js';
 import { articles } from '../db/schema.js';
 import type { Article, ArticleInput } from './article.schema.js';
+import { isExpired, todayOnSite } from './expiry.js';
 
 type ArticleRow = typeof articles.$inferSelect;
 
@@ -17,6 +18,8 @@ function toArticle(row: ArticleRow): Article {
     articleId: row.id,
     slug: row.slug,
     date: row.publishedOn,
+    expiresOn: row.expiresOn,
+    expired: isExpired(row.expiresOn),
     featured: row.featured,
     status: row.status,
     cover: {
@@ -34,6 +37,7 @@ function toValues(input: ArticleInput) {
   return {
     slug: input.slug,
     publishedOn: input.date,
+    expiresOn: input.expiresOn,
     featured: input.featured,
     status: input.status,
     coverSrc: input.cover.src,
@@ -62,15 +66,22 @@ const newestFirst = [
 export class ArticlesRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async list({
-    publishedOnly,
-  }: {
-    publishedOnly: boolean;
-  }): Promise<Article[]> {
+  /** `liveOnly`: what the website shows, i.e. published and not yet taken down. */
+  async list({ liveOnly }: { liveOnly: boolean }): Promise<Article[]> {
     const rows = await this.db
       .select()
       .from(articles)
-      .where(publishedOnly ? eq(articles.status, 'published') : undefined)
+      .where(
+        liveOnly
+          ? and(
+              eq(articles.status, 'published'),
+              or(
+                isNull(articles.expiresOn),
+                gt(articles.expiresOn, todayOnSite()),
+              ),
+            )
+          : undefined,
+      )
       .orderBy(...newestFirst);
     return rows.map(toArticle);
   }

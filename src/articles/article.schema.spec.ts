@@ -42,6 +42,28 @@ describe('articleInputSchema', () => {
     expect(parsed.en.title).toBe('Spaced');
   });
 
+  it('treats a missing or empty take-down date as "never"', () => {
+    expect(articleInputSchema.parse(valid).expiresOn).toBeNull();
+    expect(
+      articleInputSchema.parse({ ...valid, expiresOn: '' }).expiresOn,
+    ).toBeNull();
+    expect(
+      articleInputSchema.parse({ ...valid, expiresOn: '2027-01-31' }).expiresOn,
+    ).toBe('2027-01-31');
+  });
+
+  it('wants the take-down date after the publication date', () => {
+    for (const expiresOn of ['2026-11-23', '2026-11-01']) {
+      expect(messagesFor({ ...valid, expiresOn })).toEqual([
+        'The take-down date must be after the publication date',
+      ]);
+    }
+    // Without a publication date, any take-down date is fine.
+    expect(
+      messagesFor({ ...valid, date: null, expiresOn: '2026-11-01' }),
+    ).toEqual([]);
+  });
+
   it('rejects an empty paragraph', () => {
     expect(
       messagesFor({ ...valid, en: { ...valid.en, body: ['   '] } }),

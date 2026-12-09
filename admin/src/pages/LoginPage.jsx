@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api'
+import { BrandLogo } from '../components/BrandLogo'
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -26,12 +27,7 @@ export function LoginPage() {
     <main className="login">
       <form className="card login-card" onSubmit={handleSubmit}>
         <h1 className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            A
-          </span>
-          <span className="brand-name">
-            ARMADA <span>CMS</span>
-          </span>
+          <BrandLogo />
         </h1>
         <p className="muted">Sign in to manage the Insights articles.</p>
         <label className="field">

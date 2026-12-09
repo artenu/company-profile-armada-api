@@ -51,6 +51,8 @@ export const articles = pgTable(
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
     slug: text('slug').notNull().unique(), // the URL: /news/<slug>
     publishedOn: date('published_on', { mode: 'string' }), // null: no publication date yet
+    // The day it is taken down from the website (articles/expiry.ts). Null: it never expires.
+    expiresOn: date('expires_on', { mode: 'string' }),
     featured: boolean('featured').notNull().default(false),
     status: text('status', { enum: ['draft', 'published'] })
       .notNull()

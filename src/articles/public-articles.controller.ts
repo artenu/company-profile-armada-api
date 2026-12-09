@@ -14,12 +14,13 @@ export class PublicArticlesController {
 
   /**
    * Published articles, downloaded by the website build (`npm run news:pull`): the same shape
-   * as the website's src/content/news files, with absolute image URLs. No drafts, no CMS fields.
+   * as the website's src/content/news files, with absolute image URLs. No drafts, no articles
+   * past their take-down date (expiry.ts), no CMS fields.
    */
   @Get()
   async list() {
     const publicUrl = this.config.get('PUBLIC_URL', { infer: true });
-    const published = await this.articles.list({ publishedOnly: true });
+    const published = await this.articles.list({ liveOnly: true });
     return published.map((article) => ({
       slug: article.slug,
       date: article.date ?? '', // the website shows no date line for a value that isn't YYYY-MM-DD

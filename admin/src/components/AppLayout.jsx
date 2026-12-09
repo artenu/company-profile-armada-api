@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLoaderData, useLocation, useNavigate } from 'react-router'
 import { api } from '../api'
 import { articleListPath } from '../listState'
+import { BrandLogo } from './BrandLogo'
 
 export function AppLayout() {
   const user = useLoaderData()
@@ -36,13 +37,8 @@ export function AppLayout() {
     <>
       <header className="topbar" ref={headerRef}>
         <div className="topbar-inner">
-          <Link to={articleListPath()} className="brand" aria-label="Armada CMS, all articles">
-            <span className="brand-mark" aria-hidden="true">
-              A
-            </span>
-            <span className="brand-name">
-              ARMADA <span>CMS</span>
-            </span>
+          <Link to={articleListPath()} className="brand" title="All articles">
+            <BrandLogo />
           </Link>
 
           <button

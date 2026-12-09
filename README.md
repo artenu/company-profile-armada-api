@@ -92,6 +92,11 @@ Open http://localhost:5173 and sign in. `http://localhost:3000` serves the built
 - Sessions: `HttpOnly`, `Secure` cookie; expire after 2 hours idle or 1 day at most.
   Cross-site state-changing requests are refused (`enableCsrfProtection`).
 - A **published** article's slug cannot change (its URL is live). Duplicate slugs: 409.
+- **Take-down date** (optional, `expires_on`): from 00:00 WIB that day the article is no longer in
+  `GET /api/articles`, so the next website build leaves it out. The website rebuilds every night
+  at 00:05 WIB (its deploy.yml), so it leaves the live site that night without anyone clicking
+  Publish. It stays in the CMS as **Expired**; clear the date or pick a later one to bring it
+  back. The date must be after the publication date. Logic: `src/articles/expiry.ts`.
 - Button links in articles must be paths of the website (`/contact`), never other sites.
 - Uploads: JPG, PNG or WebP up to 3 MB, checked to really be images, saved under random names.
 - Deleting an article or replacing a cover does not delete the image file: the live website
