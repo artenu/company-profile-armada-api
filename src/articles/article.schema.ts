@@ -11,6 +11,11 @@ const filled = z
   .string({ error: 'Required' })
   .trim()
   .min(1, 'Required: fill it in');
+// Every check needs its own message: without one, Zod 4 reports the string's 'Required' for it.
+const filledUpTo = (max: number) =>
+  filled.max(max, `Too long: at most ${max} characters`);
+// Keep in step with TEXT_LIMITS in admin/src/pages/ArticleEditPage.jsx (its character counters).
+const TEXT_LIMITS = { title: 200, category: 80, excerpt: 600 } as const;
 // Buttons link inside the website only ("/contact"); rules out "javascript:" and "//other.site".
 const internalLink = filled.regex(
   /^\/(?!\/)/,
@@ -38,10 +43,10 @@ export const blockSchema = z.union(
 );
 
 export const articleTextSchema = z.object({
-  title: filled.max(200),
-  category: filled.max(80),
+  title: filledUpTo(TEXT_LIMITS.title),
+  category: filledUpTo(TEXT_LIMITS.category),
   /** 1–2 sentences: the card text, and the opening paragraph of the article page. */
-  excerpt: filled.max(600),
+  excerpt: filledUpTo(TEXT_LIMITS.excerpt),
   /** Empty: the website shows the excerpt with a "being prepared" note, kept out of search. */
   body: z.array(blockSchema).max(300),
 });
@@ -62,7 +67,7 @@ export const articleInputSchema = z
     slug: z
       .string()
       .trim()
-      .max(120)
+      .max(120, 'Slug: at most 120 characters')
       .regex(
         SLUG,
         'Slug: lowercase letters, numbers and dashes only, e.g. armada-breakbulk-asia-2026',

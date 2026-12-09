@@ -8,6 +8,19 @@ import { articleListPath } from '../listState'
 
 const LANGUAGES = { en: 'English', id: 'Bahasa Indonesia' }
 const EMPTY_TEXT = { title: '', category: '', excerpt: '', body: [] }
+// The server's limits (src/articles/article.schema.ts), counted after trimming like the server does.
+const TEXT_LIMITS = { title: 200, category: 80, excerpt: 600 }
+
+function CharCount({ value = '', max }) {
+  const length = value.trim().length
+  const over = length > max
+  return (
+    <span className={over ? 'char-count over' : 'char-count'} aria-live={over ? 'polite' : 'off'}>
+      {length} / {max}
+      {over && ` · ${length - max} too many`}
+    </span>
+  )
+}
 
 function emptyArticle() {
   return {
@@ -216,11 +229,15 @@ export function ArticleEditPage() {
 
       <section className="card tab-panel" key={locale}>
         <label className="field">
-          Title
+          <span className="field-label">
+            Title <CharCount value={text.title} max={TEXT_LIMITS.title} />
+          </span>
           <input value={text.title} onChange={(e) => setText('title', e.target.value)} />
         </label>
         <label className="field">
-          Category
+          <span className="field-label">
+            Category <CharCount value={text.category} max={TEXT_LIMITS.category} />
+          </span>
           <input
             value={text.category}
             onChange={(e) => setText('category', e.target.value)}
@@ -228,7 +245,10 @@ export function ArticleEditPage() {
           />
         </label>
         <label className="field">
-          Excerpt (1–2 sentences: the card text and the article's opening paragraph)
+          <span className="field-label">
+            Excerpt (1–2 sentences: the card text and the article's opening paragraph)
+            <CharCount value={text.excerpt} max={TEXT_LIMITS.excerpt} />
+          </span>
           <textarea rows={3} value={text.excerpt} onChange={(e) => setText('excerpt', e.target.value)} />
         </label>
         <BlockEditor blocks={text.body} onChange={(body) => setText('body', body)} />

@@ -635,6 +635,24 @@ td > .badge:first-child {
   color: var(--ink);
   background: var(--white);
 }
+.field-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.char-count {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.char-count.over {
+  color: var(--brand-dark);
+  font-weight: 600;
+}
 .field input[readonly] {
   background: var(--surface);
   color: var(--muted);

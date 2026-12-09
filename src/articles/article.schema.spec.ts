@@ -64,6 +64,22 @@ describe('articleInputSchema', () => {
     ).toEqual([]);
   });
 
+  it('says which text is too long, rather than that it is missing', () => {
+    expect(
+      messagesFor({
+        ...valid,
+        en: { ...valid.en, excerpt: 'x'.repeat(601) },
+        id: { ...valid.id, title: 'x'.repeat(201) },
+      }),
+    ).toEqual([
+      'Too long: at most 600 characters',
+      'Too long: at most 200 characters',
+    ]);
+    expect(
+      messagesFor({ ...valid, en: { ...valid.en, excerpt: undefined } }),
+    ).toEqual(['Required']);
+  });
+
   it('rejects an empty paragraph', () => {
     expect(
       messagesFor({ ...valid, en: { ...valid.en, body: ['   '] } }),
