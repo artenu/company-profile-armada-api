@@ -12,6 +12,8 @@ const envSchema = z.object({
     .enum(['development', 'production', 'test'])
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  /** Optional bind address. Production behind nginx uses 127.0.0.1. */
+  HOST: optionalText,
   /** postgresql://user:password@host:5432/database (URL-encode special characters in the password). */
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   /** Where this app is reachable, e.g. https://cms.armada.co.id. Prefixes image URLs for the website. */
