@@ -15,9 +15,13 @@ $script:HistoryFile = Join-Path $Releases 'deploy-history.log'
 $script:LockFile    = Join-Path $Releases '.deploy.lock'
 $script:AppName     = 'armada-cms'
 $script:HealthPath  = '/api/health'
-$script:NodePm2     = 'C:\Program Files\nodejs\node.exe'
-$script:Pm2Bin      = 'C:\Users\user\AppData\Roaming\npm\node_modules\pm2\bin\pm2'
-$script:Pm2Home     = 'C:\Users\user\.pm2'
+$script:NodePm2     = $NodeCms
+$script:Pm2Bin      = Join-Path $CmsRoot 'runtime\pm2\bin\pm2'
+$script:Pm2Home     = Join-Path $CmsRoot 'pm2-home'
+$script:Pm2TaskName = 'Armada CMS Backend'
+$script:Pm2TaskPath = '\ArmadaCMS\'
+$script:ReloadRequest = Join-Path $CmsRoot 'service\reload.request'
+$script:ReloadAck     = Join-Path $CmsRoot 'service\reload.ack'
 $script:PgDump      = 'C:\Program Files\PostgreSQL\17\bin\pg_dump.exe'
 $script:LogFile     = $null
 
@@ -57,6 +61,10 @@ function Invoke-Native {
 
 function Invoke-Pm2([string[]]$Arguments) {
   $env:PM2_HOME = $Pm2Home
+  $env:PM2_DAEMON_RPC_PORT = '\\.\pipe\armada-cms-pm2-rpc.sock'
+  $env:PM2_DAEMON_PUB_PORT = '\\.\pipe\armada-cms-pm2-pub.sock'
+  $env:PM2_INTERACTOR_RPC_PORT = '\\.\pipe\armada-cms-pm2-interactor.sock'
+  $env:PM2_DISABLE_KEYMETRICS = 'true'
   Invoke-Native -Exe $NodePm2 -Arguments (@($Pm2Bin) + $Arguments + '--no-color') -Label "pm2 $($Arguments[0])" -Quiet
 }
 
@@ -170,11 +178,32 @@ function Test-CmsReleaseSmoke([string]$ReleaseDir, [int]$Port = 4301) {
 }
 
 function Test-Pm2AppExists {
-  $rows = Invoke-Pm2 @('jlist')
-  try { return @($rows -join "`n" | ConvertFrom-Json).name -contains $AppName } catch { return $false }
+  $rows = Invoke-Pm2 @('pid', $AppName)
+  $pidLine = $rows | Where-Object { $_ -match '^\d+$' } | Select-Object -Last 1
+  return [bool]($pidLine -and [int]$pidLine -gt 0)
+}
+
+function Test-CmsWatchdog {
+  $task = Get-ScheduledTask -TaskName $Pm2TaskName -TaskPath $Pm2TaskPath -ErrorAction SilentlyContinue
+  return [bool]($task -and $task.State -eq 'Running')
+}
+
+function Request-CmsReload {
+  $requestId = [guid]::NewGuid().ToString()
+  Set-Content -LiteralPath $ReloadRequest -Value $requestId -Encoding ASCII
+  $deadline = (Get-Date).AddSeconds(120)
+  while ((Get-Date) -lt $deadline) {
+    if (Test-Path -LiteralPath $ReloadAck) {
+      $ack = (Get-Content -LiteralPath $ReloadAck -Raw).Trim()
+      if ($ack -eq $requestId) { Write-CmsLog 'PM2 watchdog acknowledged reload' 'OK'; return }
+    }
+    Start-Sleep -Seconds 2
+  }
+  throw 'PM2 watchdog tidak menyelesaikan reload dalam 120 detik.'
 }
 
 function Restart-CmsApp {
+  if (Test-CmsWatchdog) { Request-CmsReload; return }
   if (Test-Pm2AppExists) {
     Invoke-Pm2 @('restart', $AppName, '--update-env') | Out-Null
   } else {
@@ -183,16 +212,15 @@ function Restart-CmsApp {
 }
 
 function Save-Pm2Verified {
-  Invoke-Pm2 @('save') | Out-Null
+  if (-not (Test-CmsWatchdog)) { Invoke-Pm2 @('save') | Out-Null }
   $dump = Join-Path $Pm2Home 'dump.pm2'
-  $processes = Get-Content -LiteralPath $dump -Raw | ConvertFrom-Json
-  $names = @($processes | ForEach-Object name)
-  foreach ($required in @('armada-backend', 'armada-api', 'armada-cms')) {
-    if ($names -notcontains $required) { throw "dump.pm2 tidak berisi $required; jangan reboot sebelum diperbaiki." }
-  }
-  $cms = $processes | Where-Object name -eq $AppName | Select-Object -First 1
-  if ($cms.pm_cwd -notmatch 'ArmadaCMS[\\/]current') { throw "dump.pm2: armada-cms tidak berjalan dari ArmadaCMS\current" }
-  Write-CmsLog 'pm2 save OK (ATMS + AMS + CMS tersimpan)' 'OK'
+  if (-not (Test-Path -LiteralPath $dump)) { throw "PM2 dump belum dibuat: $dump" }
+  $js = "const d=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^\uFEFF/,''));for(const p of d)console.log(p.name+'|'+p.pm_cwd)"
+  $rows = & $NodePm2 -e $js $dump 2>&1 | ForEach-Object { "$_" }
+  $cms = $rows | Where-Object { $_ -like "$AppName|*" } | Select-Object -First 1
+  if (-not $cms) { throw 'PM2 dump CMS tidak berisi armada-cms.' }
+  if ($cms -notmatch 'ArmadaCMS[\\/]current') { throw "PM2 dump: armada-cms tidak berjalan dari ArmadaCMS\current ($cms)" }
+  Write-CmsLog 'PM2 CMS save/verification OK; daemon ATMS/AMS tidak disentuh' 'OK'
 }
 
 function Backup-CmsData([string]$Label = 'manual', [int]$Keep = 30) {

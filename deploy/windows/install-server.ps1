@@ -6,14 +6,16 @@
 param(
   [string]$Root = 'D:\ARMADA_SYSTEM\ArmadaCMS',
   [string]$Repository = 'https://github.com/artenu/company-profile-armada-api',
-  [string]$RuntimeSource = 'D:\ARMADA_SYSTEM\AMS\runtime\node-v26.14.0'
+  [string]$RuntimeSource = 'D:\ARMADA_SYSTEM\AMS\runtime\node-v26.14.0',
+  [string]$Pm2Source = 'D:\ARMADA_SYSTEM\ASS\production\runtime\pm2'
 )
 $ErrorActionPreference = 'Stop'
 $expectedRoot = [IO.Path]::GetFullPath('D:\ARMADA_SYSTEM\ArmadaCMS')
 if ([IO.Path]::GetFullPath($Root) -ne $expectedRoot) { throw "Installer hanya diizinkan untuk $expectedRoot" }
 if (-not (Test-Path -LiteralPath (Join-Path $RuntimeSource 'node.exe'))) { throw "Runtime Node tidak ditemukan: $RuntimeSource" }
+if (-not (Test-Path -LiteralPath (Join-Path $Pm2Source 'bin\pm2'))) { throw "Runtime PM2 tidak ditemukan: $Pm2Source" }
 
-foreach ($dir in @('source', 'releases', 'config', 'runtime', 'uploads', 'backups', 'logs\deploy', 'logs\backup', 'logs\rollback', 'scripts', 'service')) {
+foreach ($dir in @('source', 'releases', 'config', 'runtime', 'pm2-home', 'uploads', 'backups', 'logs\deploy', 'logs\backup', 'logs\rollback', 'logs\launcher', 'scripts', 'service')) {
   New-Item -ItemType Directory -Force -Path (Join-Path $Root $dir) | Out-Null
 }
 
@@ -27,10 +29,20 @@ if (-not (Test-Path -LiteralPath (Join-Path $source '.git'))) {
 $runtimeTarget = Join-Path $Root 'runtime\node-v26.14.0'
 robocopy.exe $RuntimeSource $runtimeTarget /E /NFL /NDL /NJH /NJS /NP /R:2 /W:2 | Out-Null
 if ($LASTEXITCODE -gt 7) { throw "Menyalin runtime Node gagal (robocopy exit $LASTEXITCODE)." }
+$pm2Target = Join-Path $Root 'runtime\pm2'
+robocopy.exe $Pm2Source $pm2Target /E /NFL /NDL /NJH /NJS /NP /R:2 /W:2 | Out-Null
+if ($LASTEXITCODE -gt 7) { throw "Menyalin runtime PM2 gagal (robocopy exit $LASTEXITCODE)." }
+$pm2Paths = Join-Path $pm2Target 'paths.js'
+$pm2PathsContent = [IO.File]::ReadAllText($pm2Paths)
+$pm2PathsContent = $pm2PathsContent.Replace('^\\\\\.\\pipe\\ass-(pilot|production)-pm2-', '^\\\\\.\\pipe\\armada-cms-pm2-')
+$pm2PathsContent = $pm2PathsContent.Replace('^D:\\ARMADA_SYSTEM\\ASS\\(pilot|production)\\pm2-home$', '^D:\\ARMADA_SYSTEM\\ArmadaCMS\\pm2-home$')
+$pm2PathsContent = $pm2PathsContent.Replace('ASS PM2 copy: set ASS PM2_HOME and PM2_DAEMON_*_PORT pipe overrides (see Start-ASSPm2.ps1)', 'Armada CMS PM2 copy: use the private CMS PM2_HOME and named pipes')
+[IO.File]::WriteAllText($pm2Paths, $pm2PathsContent, [Text.UTF8Encoding]::new($false))
 
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ArmadaCmsCommon.ps1'), (Join-Path $PSScriptRoot 'deploy-release.ps1'), (Join-Path $PSScriptRoot 'rollback.ps1'), (Join-Path $PSScriptRoot 'backup.ps1') -Destination (Join-Path $Root 'scripts') -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ArmadaCmsCommon.ps1'), (Join-Path $PSScriptRoot 'deploy-release.ps1'), (Join-Path $PSScriptRoot 'rollback.ps1'), (Join-Path $PSScriptRoot 'backup.ps1'), (Join-Path $PSScriptRoot 'create-admin.ps1') -Destination (Join-Path $Root 'scripts') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ecosystem.config.cjs') -Destination (Join-Path $Root 'ecosystem.config.cjs') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'nginx-cms.armada.co.id.conf') -Destination (Join-Path $Root 'service\nginx-cms.armada.co.id.conf') -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Start-ArmadaCmsPm2.ps1'), (Join-Path $PSScriptRoot 'register-startup-task.ps1') -Destination (Join-Path $Root 'service') -Force
 
 $config = Join-Path $Root 'config\.env'
 if (-not (Test-Path -LiteralPath $config)) {
