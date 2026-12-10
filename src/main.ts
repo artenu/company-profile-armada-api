@@ -8,7 +8,9 @@ async function bootstrap() {
     await NestFactory.create<NestExpressApplication>(AppModule),
   );
   app.enableShutdownHooks();
-  await app.listen(process.env.PORT ?? 3000);
+  const port = process.env.PORT ?? 3000;
+  if (process.env.HOST) await app.listen(port, process.env.HOST);
+  else await app.listen(port);
 }
 
 // No top-level await: cPanel's Node runner loads this file with require(), which can't load a

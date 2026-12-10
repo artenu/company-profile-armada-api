@@ -146,3 +146,7 @@ Check: `https://cms.armada.co.id/api/health` → `{"status":"ok"}`.
 
 Back up **both** the PostgreSQL database and the `uploads/` folder (cPanel Backup). The covers
 exist only there.
+
+For deployment on the shared Windows production server used by ATMS/AMS, use
+the guide in deploy/windows/README.md. It provides the release-junction, PM2, shared-nginx,
+backup, smoke-test and rollback flow; do not use the cPanel procedure there.
