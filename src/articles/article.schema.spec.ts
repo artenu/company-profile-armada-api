@@ -80,6 +80,19 @@ describe('articleInputSchema', () => {
     ).toEqual(['Required']);
   });
 
+  it('accepts a bullet point without a bold start, but not one without text', () => {
+    const withPoint = (point: object) => ({
+      ...valid,
+      en: { ...valid.en, body: [{ list: [point] }] },
+    });
+    expect(messagesFor(withPoint({ lead: '', text: 'Tanjung Priok' }))).toEqual(
+      [],
+    );
+    expect(messagesFor(withPoint({ lead: 'Port:', text: ' ' }))).not.toEqual(
+      [],
+    );
+  });
+
   it('rejects an empty paragraph', () => {
     expect(
       messagesFor({ ...valid, en: { ...valid.en, body: ['   '] } }),

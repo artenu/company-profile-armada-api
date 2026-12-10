@@ -35,7 +35,7 @@ When a task says how to test, follow it. When it says nothing, cover the behavio
 
 The CMS for the Insights articles of the PT Armada Logistik Indonesia website (README.md has the full picture). Things to keep in mind:
 
-- `src/articles/article.schema.ts` is the contract with the website repo (`Company-Profile-Armada`): the same article shape its `ArticleBody.jsx` renders. Change it only together with `admin/src/components/BlockEditor.jsx` and the website.
+- `src/articles/article.schema.ts` is the contract with the website repo (`Company-Profile-Armada`): the same article shape its `ArticleBody.jsx` renders. Change it only together with `admin/src/features/articles/components/BlockEditor.jsx` and the website.
 - `GET /api/articles` is what the website build downloads: keep its fields and shape stable.
 - Database: PostgreSQL through `@nestjs/drizzle`. After changing `src/db/schema.ts`, run `npm run db:generate -- --name=<change>` and commit the SQL in `drizzle/`; the app migrates at startup.
 - Hosting is cPanel's Node.js runner, which loads `dist/main.js` with `require()`: no top-level await in `src/main.ts` or anything it imports.

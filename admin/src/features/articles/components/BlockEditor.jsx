@@ -34,15 +34,21 @@ export function BlockEditor({ blocks, onChange }) {
       <h3>Article body</h3>
       {blocks.length === 0 && (
         <p className="hint">
-          No body yet: the website shows the excerpt with a “being prepared” note and keeps the
-          page out of search engines until the body is written.
+          No body yet: the website shows the excerpt with a “being prepared” note and keeps the page
+          out of search engines until the body is written.
         </p>
       )}
       {blocks.map((block, index) => (
         <div key={index} className="block">
           <div className="block-bar">
             <span className="block-type">{BLOCK_TYPES[typeOf(block)].label}</span>
-            <button type="button" className="icon" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move up">
+            <button
+              type="button"
+              className="icon"
+              onClick={() => move(index, -1)}
+              disabled={index === 0}
+              aria-label="Move up"
+            >
               ↑
             </button>
             <button
@@ -54,7 +60,12 @@ export function BlockEditor({ blocks, onChange }) {
             >
               ↓
             </button>
-            <button type="button" className="icon danger" onClick={() => remove(index)} aria-label="Remove block">
+            <button
+              type="button"
+              className="icon danger"
+              onClick={() => remove(index)}
+              aria-label="Remove block"
+            >
               ✕
             </button>
           </div>
@@ -64,7 +75,12 @@ export function BlockEditor({ blocks, onChange }) {
       <div className="add-block">
         <span className="muted">Add:</span>
         {Object.entries(BLOCK_TYPES).map(([type, { label }]) => (
-          <button type="button" key={type} className="button small" onClick={() => insert(blocks.length, type)}>
+          <button
+            type="button"
+            key={type}
+            className="button small"
+            onClick={() => insert(blocks.length, type)}
+          >
             + {label}
           </button>
         ))}
@@ -98,7 +114,11 @@ function BlockFields({ block, onChange }) {
         <RowsEditor
           rows={block.list}
           fields={[
-            { name: 'lead', placeholder: 'Bold start, e.g. “Shipping Agency:”', size: 'narrow' },
+            {
+              name: 'lead',
+              placeholder: 'Bold start (optional), e.g. “Shipping Agency:”',
+              size: 'narrow',
+            },
             { name: 'text', placeholder: 'Rest of the point' },
           ]}
           addLabel="+ Point"

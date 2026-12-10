@@ -9,7 +9,12 @@
   --white: #ffffff;
   --green: #17723b;
   --radius: 10px;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   color: var(--ink);
   background: var(--surface);
   line-height: 1.5;
@@ -79,7 +84,9 @@ a {
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: saturate(1.4) blur(8px);
   border-bottom: 1px solid var(--line);
-  box-shadow: 0 1px 0 rgba(31, 40, 52, 0.02), 0 4px 16px -12px rgba(31, 40, 52, 0.25);
+  box-shadow:
+    0 1px 0 rgba(31, 40, 52, 0.02),
+    0 4px 16px -12px rgba(31, 40, 52, 0.25);
 }
 .topbar::before {
   content: '';
@@ -202,7 +209,9 @@ a {
   margin: 0 auto;
   border-radius: 2px;
   background: var(--ink);
-  transition: transform 0.2s ease, background 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
 }
 .menu-icon {
   position: relative;
@@ -635,6 +644,36 @@ td > .badge:first-child {
   color: var(--ink);
   background: var(--white);
 }
+/* "Paste a whole article" box above the article fields */
+.paste-article {
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 1.1rem;
+  background: var(--surface);
+}
+.paste-article summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--brand-dark);
+}
+.paste-article[open] summary {
+  margin-bottom: 0.4rem;
+}
+.paste-article textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  background: var(--white);
+}
+.tab-panel > .notice {
+  margin: 0 0 1.1rem;
+}
 .field-label {
   display: flex;
   flex-wrap: wrap;
@@ -955,7 +994,7 @@ textarea {
     font-size: 0.75rem;
   }
   .table .cell-no::before {
-    content: "#";
+    content: '#';
   }
   .table .cell-title {
     grid-column: 1 / -1;
@@ -1021,4 +1060,8 @@ textarea {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+.page-loading {
+  padding: 3rem 1.5rem;
+  text-align: center;
 }

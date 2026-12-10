@@ -35,13 +35,18 @@ src/
   cli/                 create-admin.ts, import-news.ts
 drizzle/               SQL migrations (generated, committed, applied at startup)
 admin/                 the admin page (own package.json); its build goes to admin/dist
+  src/app/             router: every page is a lazy route (own chunk), as in the website repo
+  src/pages/           Login, article list, article editor, not found
+  src/features/articles/  the article list and editor pieces (components/, hooks/, lib/)
+  src/components/      layout/ (top bar, logo) and ui/ (alerts, page header, pagination…)
+  src/lib/             api.js (calls to the NestJS API), dates.js
 seed/news/             the 7 articles that used to live in the website repo, for import-news
 test/                  e2e test
 ```
 
 The **article shape** (`src/articles/article.schema.ts`) is the contract with the website: it is
 exactly what the website's `ArticleBody.jsx` renders. A new block type means changing three
-places: that schema, `admin/src/components/BlockEditor.jsx`, and the website's `ArticleBody.jsx`.
+places: that schema, `admin/src/features/articles/components/BlockEditor.jsx`, and the website's `ArticleBody.jsx`.
 
 ## Local development
 

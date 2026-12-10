@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api } from '../api'
+import { api } from '@/lib/api'
 
 // Uploads right away; the article stores the returned { src, width, height }.
 export function CoverField({ cover, onChange }) {
@@ -15,7 +15,9 @@ export function CoverField({ cover, onChange }) {
     try {
       onChange(await api.uploadImage(file))
     } catch (e) {
-      setError(e.status === 413 ? 'The image is larger than 10 MB: make it smaller first.' : e.message)
+      setError(
+        e.status === 413 ? 'The image is larger than 10 MB: make it smaller first.' : e.message,
+      )
     } finally {
       setUploading(false)
     }

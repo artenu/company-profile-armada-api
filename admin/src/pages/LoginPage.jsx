@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { api } from '../api'
-import { BrandLogo } from '../components/BrandLogo'
+import { api } from '@/lib/api'
+import { BrandLogo } from '@/components/layout'
 
 export function LoginPage() {
   const navigate = useNavigate()

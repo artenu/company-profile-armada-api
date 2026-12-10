@@ -27,14 +27,16 @@ async function request(path, { method = 'GET', body } = {}) {
 }
 
 export const api = {
-  signIn: (email, password) => request('/auth/sign-in', { method: 'POST', body: { email, password } }),
+  signIn: (email, password) =>
+    request('/auth/sign-in', { method: 'POST', body: { email, password } }),
   signOut: () => request('/auth/sign-out', { method: 'POST' }),
   me: () => request('/auth/me'),
 
   listArticles: () => request('/admin/articles'),
   getArticle: (id) => request(`/admin/articles/${id}`),
   createArticle: (article) => request('/admin/articles', { method: 'POST', body: article }),
-  updateArticle: (id, article) => request(`/admin/articles/${id}`, { method: 'PUT', body: article }),
+  updateArticle: (id, article) =>
+    request(`/admin/articles/${id}`, { method: 'PUT', body: article }),
   deleteArticle: (id) => request(`/admin/articles/${id}`, { method: 'DELETE' }),
   publish: () => request('/admin/publish', { method: 'POST' }),
 
