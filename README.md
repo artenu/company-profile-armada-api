@@ -98,7 +98,8 @@ Open http://localhost:5173 and sign in. `http://localhost:3000` serves the built
   Publish. It stays in the CMS as **Expired**; clear the date or pick a later one to bring it
   back. The date must be after the publication date. Logic: `src/articles/expiry.ts`.
 - Button links in articles must be paths of the website (`/contact`), never other sites.
-- Uploads: JPG, PNG or WebP up to 3 MB, checked to really be images, saved under random names.
+- Uploads: JPG, PNG or WebP up to 10 MB, checked to really be images, turned upright, resized to
+  at most 1600 px wide and saved as WebP (sharp) under random names. Older JPG/PNG covers keep working.
 - Deleting an article or replacing a cover does not delete the image file: the live website
   keeps using it until the next Publish.
 
