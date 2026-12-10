@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLoaderData, useLocation, useNavigate } from 'react-router'
-import { api } from '../api'
-import { articleListPath } from '../listState'
+import { api } from '@/lib/api'
+import { articleListPath } from '@/features/articles/lib/listState'
 import { BrandLogo } from './BrandLogo'
 
 export function AppLayout() {
@@ -12,7 +12,8 @@ export function AppLayout() {
   const headerRef = useRef(null)
 
   // "Articles" stays highlighted while an existing article is open; "New article" has its own link.
-  const onArticles = pathname === '/' || (pathname.startsWith('/articles/') && pathname !== '/articles/new')
+  const onArticles =
+    pathname === '/' || (pathname.startsWith('/articles/') && pathname !== '/articles/new')
 
   // Close the phone menu after moving to another page, on Escape, and on a tap outside it.
   useEffect(() => setMenuOpen(false), [pathname])

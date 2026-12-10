@@ -14,7 +14,7 @@ const filled = z
 // Every check needs its own message: without one, Zod 4 reports the string's 'Required' for it.
 const filledUpTo = (max: number) =>
   filled.max(max, `Too long: at most ${max} characters`);
-// Keep in step with TEXT_LIMITS in admin/src/pages/ArticleEditPage.jsx (its character counters).
+// Keep in step with TEXT_LIMITS in admin/src/features/articles/lib/articleDraft.js (its character counters).
 const TEXT_LIMITS = { title: 200, category: 80, excerpt: 600 } as const;
 // Buttons link inside the website only ("/contact"); rules out "javascript:" and "//other.site".
 const internalLink = filled.regex(
@@ -22,13 +22,23 @@ const internalLink = filled.regex(
   'Must start with "/", e.g. /contact',
 );
 
-/** A paragraph (text; *asterisks* for italics), a heading, a bulleted list, or a row of buttons. */
+/**
+ * A paragraph (text; *asterisks* for italics), a heading, a bulleted list, or a row of buttons.
+ * A bullet point's bold `lead` ("Shipping Agency:") may be empty for a plain point.
+ */
 export const blockSchema = z.union(
   [
     filled,
     z.strictObject({ heading: filled }),
     z.strictObject({
-      list: z.array(z.strictObject({ lead: filled, text: filled })).min(1),
+      list: z
+        .array(
+          z.strictObject({
+            lead: z.string({ error: 'Required' }).trim(),
+            text: filled,
+          }),
+        )
+        .min(1),
     }),
     z.strictObject({
       actions: z

@@ -21,7 +21,3 @@ export function nextDay(value) {
   day.setUTCDate(day.getUTCDate() + 1)
   return day.toISOString().slice(0, 10)
 }
-
-/** Where an article stands: "draft", "published" (on the website) or "expired" (taken down). */
-export const articleState = (article) =>
-  article.status === 'draft' ? 'draft' : article.expired ? 'expired' : 'published'
