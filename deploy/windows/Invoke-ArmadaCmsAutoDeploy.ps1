@@ -19,16 +19,15 @@
   loop; the next merge into main is deployed normally.
   GitHub never connects to this server: this script only reads from GitHub.
 
-  The repository is private, so the CI status needs a read-only fine-grained token
-  (repository company-profile-armada-api; permissions Contents: Read, Checks: Read) in
-  D:\ARMADA_SYSTEM\ArmadaCMS\config\github-token.txt.
+  The repository is public, so no GitHub token is required. Optionally put a read-only token
+  in D:\ARMADA_SYSTEM\ArmadaCMS\config\github-token.txt to increase the GitHub API rate limit.
 
 .EXAMPLE
-  .\Invoke-ArmadaCmsAutoDeploy.ps1 -Check   # show what it would do, never deploys
+  .\Invoke-ArmadaCmsAutoDeploy.ps1 -DryRun  # show what it would do, never deploys
   .\Invoke-ArmadaCmsAutoDeploy.ps1          # normal run (what the scheduled task does)
 #>
 param(
-  [switch]$Check,
+  [switch]$DryRun,
   [string]$Branch = 'main',
   [string]$CiCheckName = 'Lint, build & test',
   [int]$CiWaitMinutes = 60
@@ -66,22 +65,19 @@ function Read-CdState {
   return [pscustomobject]@{ target = ''; commit = ''; result = ''; at = ''; firstSeenAt = '' }
 }
 function Save-CdState([string]$target, [string]$commit, [string]$result, [string]$firstSeenAt = '') {
-  if ($Check) { return }
+  if ($DryRun) { return }
   [ordered]@{ target = $target; commit = $commit; result = $result; at = (Get-Date).ToString('o'); firstSeenAt = $firstSeenAt } |
     ConvertTo-Json | Set-Content -LiteralPath $CdState -Encoding UTF8
 }
 
 # "success" | "failure" | "pending"
 function Get-CiResult([string]$sha) {
-  if (-not (Test-Path -LiteralPath $TokenFile)) {
-    throw "GitHub token missing: $TokenFile (fine-grained, read-only: Contents + Checks). The repository is private."
-  }
   $headers = @{
     'Accept'               = 'application/vnd.github+json'
     'User-Agent'           = 'armada-cms-deploy-agent'
     'X-GitHub-Api-Version' = '2022-11-28'
-    'Authorization'        = 'Bearer ' + (Get-Content -LiteralPath $TokenFile -Raw).Trim()
   }
+  if (Test-Path -LiteralPath $TokenFile) { $headers['Authorization'] = 'Bearer ' + (Get-Content -LiteralPath $TokenFile -Raw).Trim() }
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   $uri = "https://api.github.com/repos/$Repo/commits/$sha/check-runs?check_name=$([uri]::EscapeDataString($CiCheckName))"
   $runs = @((Invoke-RestMethod -Uri $uri -Headers $headers -TimeoutSec 30).check_runs)
@@ -93,7 +89,7 @@ function Get-CiResult([string]$sha) {
 }
 
 try {
-  if (Test-Path -LiteralPath $LockFile) { if ($Check) { Write-CmsLog 'A deploy/rollback is running (lock present); nothing to do now.' }; exit 0 }
+  if (Test-Path -LiteralPath $LockFile) { if ($DryRun) { Write-CmsLog 'A deploy/rollback is running (lock present); nothing to do now.' }; exit 0 }
 
   # 1. What should be live?
   $target = "origin/$Branch"
@@ -105,12 +101,12 @@ try {
   # 2. Already live, or already handled? (each commit is handled once)
   $live = Get-CmsCurrent
   if ($live -and $live.StartsWith($short)) {
-    if ($Check) { Write-CmsLog "Up to date: $target ($short) is already live ($live)." 'OK' }
+    if ($DryRun) { Write-CmsLog "Up to date: $target ($short) is already live ($live)." 'OK' }
     exit 0
   }
   $state = Read-CdState
   if ($state.commit -eq $sha -and $state.result -ne 'waiting-ci') {
-    if ($Check) { Write-CmsLog "$target ($short) was already handled: $($state.result) at $($state.at). Waiting for a new commit." }
+    if ($DryRun) { Write-CmsLog "$target ($short) was already handled: $($state.result) at $($state.at). Waiting for a new commit." }
     exit 0
   }
 
@@ -136,7 +132,7 @@ try {
     exit 0
   }
 
-  if ($Check) { Write-CmsLog "CHECK ONLY: would now run deploy-release.ps1 -Ref $sha." 'OK'; exit 0 }
+  if ($DryRun) { Write-CmsLog "DRY RUN: would now run deploy-release.ps1 -Ref $sha." 'OK'; exit 0 }
 
   # 4. Deploy with the existing, trusted script
   Write-CmsLog "Deploying $short with deploy-release.ps1 ..."

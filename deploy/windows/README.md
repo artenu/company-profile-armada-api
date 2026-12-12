@@ -44,10 +44,9 @@ GitHub never connects to the server, so no inbound port or self-hosted Actions r
 
 One-time setup:
 
-1. Create a fine-grained GitHub token for `company-profile-armada-api` with **Contents: Read**
-   and **Checks: Read**. Store only the token text in:
-
-       D:\ARMADA_SYSTEM\ArmadaCMS\config\github-token.txt
+1. No GitHub token is required because `company-profile-armada-api` is public. An optional
+   read-only token may be stored in `D:\ARMADA_SYSTEM\ArmadaCMS\config\github-token.txt` only
+   when a higher GitHub API rate limit is needed.
 
 2. From an Administrator PowerShell, install the current deployment scripts:
 
@@ -57,7 +56,7 @@ One-time setup:
 3. Check what the agent would do without deploying:
 
        cd D:\ARMADA_SYSTEM\ArmadaCMS\scripts
-       .\Invoke-ArmadaCmsAutoDeploy.ps1 -Check
+       .\Invoke-ArmadaCmsAutoDeploy.ps1 -DryRun
 
 4. Register the task. Windows asks once for the password of the account that owns the CMS PM2
    process:
