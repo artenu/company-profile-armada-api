@@ -39,7 +39,7 @@ $pm2PathsContent = $pm2PathsContent.Replace('^D:\\ARMADA_SYSTEM\\ASS\\(pilot|pro
 $pm2PathsContent = $pm2PathsContent.Replace('ASS PM2 copy: set ASS PM2_HOME and PM2_DAEMON_*_PORT pipe overrides (see Start-ASSPm2.ps1)', 'Armada CMS PM2 copy: use the private CMS PM2_HOME and named pipes')
 [IO.File]::WriteAllText($pm2Paths, $pm2PathsContent, [Text.UTF8Encoding]::new($false))
 
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ArmadaCmsCommon.ps1'), (Join-Path $PSScriptRoot 'deploy-release.ps1'), (Join-Path $PSScriptRoot 'rollback.ps1'), (Join-Path $PSScriptRoot 'backup.ps1'), (Join-Path $PSScriptRoot 'create-admin.ps1') -Destination (Join-Path $Root 'scripts') -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ArmadaCmsCommon.ps1'), (Join-Path $PSScriptRoot 'deploy-release.ps1'), (Join-Path $PSScriptRoot 'rollback.ps1'), (Join-Path $PSScriptRoot 'backup.ps1'), (Join-Path $PSScriptRoot 'create-admin.ps1'), (Join-Path $PSScriptRoot 'Invoke-ArmadaCmsAutoDeploy.ps1'), (Join-Path $PSScriptRoot 'Register-ArmadaCmsAutoDeployTask.ps1') -Destination (Join-Path $Root 'scripts') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ecosystem.config.cjs') -Destination (Join-Path $Root 'ecosystem.config.cjs') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'nginx-cms.armada.co.id.conf') -Destination (Join-Path $Root 'service\nginx-cms.armada.co.id.conf') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Start-ArmadaCmsPm2.ps1'), (Join-Path $PSScriptRoot 'register-startup-task.ps1') -Destination (Join-Path $Root 'service') -Force
