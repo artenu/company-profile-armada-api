@@ -28,9 +28,6 @@ if ($Enable)  { Enable-ScheduledTask  -TaskPath $TaskPath -TaskName $TaskName | 
 
 $script = Join-Path $PSScriptRoot 'Invoke-ArmadaCmsAutoDeploy.ps1'
 if (-not (Test-Path -LiteralPath $script)) { throw "Not found: $script" }
-$token = 'D:\ARMADA_SYSTEM\ArmadaCMS\config\github-token.txt'
-if (-not (Test-Path -LiteralPath $token)) { Write-Warning "No GitHub token yet at ${token}: the agent will log an error every run until it exists." }
-
 $account = "$env:COMPUTERNAME\user"   # owner of ArmadaCMS and its PM2
 $cred = Get-Credential -UserName $account -Message "Password of $account (stored with the task, like the AMS task)"
 
