@@ -1,0 +1,78 @@
+# CI on every pull request and push to develop/main (GitHub-hosted Linux).
+# CD after CI passes on main: the self-hosted runner on ARMADA-SRV runs deploy-release.ps1.
+# The runner only connects out to GitHub, so the server opens no inbound port.
+# Runner setup: deploy/windows/README.md, section "Automatic deploy (CI/CD)".
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  # Re-run a deploy of main by hand: Actions -> CI/CD -> Run workflow.
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Lint, build & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: cms
+          POSTGRES_PASSWORD: cms
+          POSTGRES_DB: armada_cms_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U cms"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Throwaway database: the database tests and the e2e test run against it.
+      DATABASE_URL: postgresql://cms:cms@localhost:5432/armada_cms_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26 # same major as D:\ARMADA_SYSTEM\ArmadaCMS\runtime
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            admin/package-lock.json
+      - run: npm ci
+      - run: npm --prefix admin ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run admin:build
+      - run: npm test
+      - run: npm run test:e2e
+
+  deploy:
+    name: Deploy to ARMADA-SRV
+    needs: ci
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [self-hosted, windows, armada-cms]
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false # never stop a deploy halfway
+    steps:
+      # No checkout: deploy-release.ps1 fetches and builds in ArmadaCMS\source itself.
+      # It deploys exactly the commit that passed CI, backs up first, smoke-tests,
+      # and rolls the code back by itself if the health check fails.
+      - name: deploy-release.ps1
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\ARMADA_SYSTEM\ArmadaCMS\scripts\deploy-release.ps1' -Ref '${{ github.sha }}'
+          if ($LASTEXITCODE -ne 0) { throw "deploy-release.ps1 failed (exit $LASTEXITCODE); see D:\ARMADA_SYSTEM\ArmadaCMS\logs\deploy" }
+      - name: Health check
+        shell: powershell
+        run: |
+          $r = Invoke-WebRequest http://127.0.0.1:4300/api/health -UseBasicParsing -TimeoutSec 10
+          Write-Host $r.Content
+          if ($r.Content -notmatch '"ok"') { throw 'CMS health check failed' }
