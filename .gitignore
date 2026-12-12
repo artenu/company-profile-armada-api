@@ -4,6 +4,7 @@ dist/
 admin/node_modules/
 admin/dist/
 coverage/
+*.tsbuildinfo
 
 # Secrets: .env.example is the template
 .env

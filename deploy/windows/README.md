@@ -38,24 +38,39 @@ automatically reversed.
 ## Automatic deploy (CI/CD)
 
 `.github/workflows/ci-cd.yml` runs lint, builds and tests on every pull request and push to
-develop/main. When CI passes on main, a GitHub Actions self-hosted runner on this server runs
-`deploy-release.ps1 -Ref <commit>`. The runner only connects out to GitHub: no inbound port.
+develop/main. CD is pull-based, matching AMS: the scheduled task on ARMADA-SRV checks `main`
+every two minutes and deploys the exact commit only after the `Lint, build & test` check passes.
+GitHub never connects to the server, so no inbound port or self-hosted Actions runner is needed.
 
-One-time runner setup (needs admin rights on the GitHub repository):
+One-time setup:
 
-1. GitHub: Settings > Actions > Runners > New self-hosted runner > Windows x64. Run its
-   download commands in D:\actions-runner from an Administrator PowerShell.
-2. Register it as a service under the account that owns ArmadaCMS and PM2:
+1. Create a fine-grained GitHub token for `company-profile-armada-api` with **Contents: Read**
+   and **Checks: Read**. Store only the token text in:
 
-       .\config.cmd --url https://github.com/artenu/company-profile-armada-api --token <TOKEN> `
-         --name ARMADA-SRV --labels armada-cms --runasservice `
-         --windowslogonaccount "ARMADA-SRV\user" --windowslogonpassword "<password>"
+       D:\ARMADA_SYSTEM\ArmadaCMS\config\github-token.txt
 
-3. The runner must show as Idle on the Runners page. Keep the repository private.
-4. Protect main and develop: require a pull request and the "Lint, build & test" check.
+2. From an Administrator PowerShell, install the current deployment scripts:
 
-The runner uses the scripts in D:\ARMADA_SYSTEM\ArmadaCMS\scripts. After changing anything in
-deploy/windows, run install-server.ps1 again to copy the new scripts there.
+       cd "D:\ARMADA_SYSTEM\Armada Company Profile\company-profile-armada-api\deploy\windows"
+       .\install-server.ps1
+
+3. Check what the agent would do without deploying:
+
+       cd D:\ARMADA_SYSTEM\ArmadaCMS\scripts
+       .\Invoke-ArmadaCmsAutoDeploy.ps1 -Check
+
+4. Register the task. Windows asks once for the password of the account that owns the CMS PM2
+   process:
+
+       .\Register-ArmadaCmsAutoDeployTask.ps1
+
+5. Protect `main` and `develop` in GitHub and require the `Lint, build & test` check.
+
+The task is `\ArmadaCMS\Armada CMS Auto Deploy`. Its log is in
+`D:\ARMADA_SYSTEM\ArmadaCMS\logs\cd`. Pause or resume it with:
+
+    .\Register-ArmadaCmsAutoDeployTask.ps1 -Disable
+    .\Register-ArmadaCmsAutoDeployTask.ps1 -Enable
 
 ## Rollback and backup
 

@@ -1,20 +1,23 @@
 # CI on every pull request and push to develop/main (GitHub-hosted Linux).
-# CD after CI passes on main: the self-hosted runner on ARMADA-SRV runs deploy-release.ps1.
-# The runner only connects out to GitHub, so the server opens no inbound port.
-# Runner setup: deploy/windows/README.md, section "Automatic deploy (CI/CD)".
-name: CI/CD
+# CD is pull-based, like AMS: the scheduled task on ARMADA-SRV (Invoke-ArmadaCmsAutoDeploy.ps1)
+# checks GitHub every 2 minutes and deploys a new commit on main once the
+# "Lint, build & test" check below has passed. GitHub never connects to the server.
+# Keep the job name: the agent looks for this exact check name.
+name: CI
 
 on:
   pull_request:
     branches: [develop, main]
   push:
     branches: [develop, main]
-  # Re-run a deploy of main by hand: Actions -> CI/CD -> Run workflow.
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   ci:
@@ -37,9 +40,10 @@ jobs:
       DATABASE_URL: postgresql://cms:cms@localhost:5432/armada_cms_test
       # Required by src/config/env.ts; the e2e test boots the whole app.
       PUBLIC_URL: http://localhost:3000
+      NODE_ENV: test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 26 # same major as D:\ARMADA_SYSTEM\ArmadaCMS\runtime
           cache: npm
@@ -53,28 +57,3 @@ jobs:
       - run: npm run admin:build
       - run: npm test
       - run: npm run test:e2e
-
-  deploy:
-    name: Deploy to ARMADA-SRV
-    needs: ci
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: [self-hosted, windows, armada-cms]
-    timeout-minutes: 30
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false # never stop a deploy halfway
-    steps:
-      # No checkout: deploy-release.ps1 fetches and builds in ArmadaCMS\source itself.
-      # It deploys exactly the commit that passed CI, backs up first, smoke-tests,
-      # and rolls the code back by itself if the health check fails.
-      - name: deploy-release.ps1
-        shell: powershell
-        run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\ARMADA_SYSTEM\ArmadaCMS\scripts\deploy-release.ps1' -Ref '${{ github.sha }}'
-          if ($LASTEXITCODE -ne 0) { throw "deploy-release.ps1 failed (exit $LASTEXITCODE); see D:\ARMADA_SYSTEM\ArmadaCMS\logs\deploy" }
-      - name: Health check
-        shell: powershell
-        run: |
-          $r = Invoke-WebRequest http://127.0.0.1:4300/api/health -UseBasicParsing -TimeoutSec 10
-          Write-Host $r.Content
-          if ($r.Content -notmatch '"ok"') { throw 'CMS health check failed' }
