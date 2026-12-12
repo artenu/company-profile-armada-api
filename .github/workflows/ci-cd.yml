@@ -35,6 +35,8 @@ jobs:
     env:
       # Throwaway database: the database tests and the e2e test run against it.
       DATABASE_URL: postgresql://cms:cms@localhost:5432/armada_cms_test
+      # Required by src/config/env.ts; the e2e test boots the whole app.
+      PUBLIC_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
