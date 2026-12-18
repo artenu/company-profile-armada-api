@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Alert, PageHeader } from '@/components/ui'
+import { Alert, PageHeader, Spinner } from '@/components/ui'
 import { ArticleSettings } from '@/features/articles/components/ArticleSettings'
 import { ArticleTextFields } from '@/features/articles/components/ArticleTextFields'
 import { LanguageTabs } from '@/features/articles/components/LanguageTabs'
+import { TranslateBox } from '@/features/articles/components/TranslateBox'
+import { useTranslationUsage } from '@/features/articles/hooks/useTranslationUsage'
 import { useUnsavedChangesPrompt } from '@/features/articles/hooks/useUnsavedChangesPrompt'
-import { emptyArticle, toSlug } from '@/features/articles/lib/articleDraft'
+import { LANGUAGES, emptyArticle, toSlug } from '@/features/articles/lib/articleDraft'
 import { articleListPath } from '@/features/articles/lib/listState'
 import { parseArticleText } from '@/features/articles/lib/parseArticleText'
 import { api } from '@/lib/api'
@@ -23,6 +25,7 @@ export function ArticleEditPage() {
   const [slugLocked, setSlugLocked] = useState(false)
   // What the last paste filled in, shown in that language's tab: { locale, message }.
   const [pasteNotice, setPasteNotice] = useState(null)
+  const [translationUsage, refreshTranslationUsage] = useTranslationUsage()
 
   useEffect(() => {
     if (!id) return
@@ -112,6 +115,7 @@ export function ArticleEditPage() {
         }
         actions={
           <button className="button primary" disabled={saving || !dirty}>
+            {saving && <Spinner />}
             {saving ? 'Saving…' : 'Save'}
           </button>
         }
@@ -135,6 +139,22 @@ export function ArticleEditPage() {
         locale={locale}
         text={article[locale]}
         notice={pasteNotice?.locale === locale ? pasteNotice.message : null}
+        translate={
+          <TranslateBox
+            locale={locale}
+            source={article[locale === 'en' ? 'id' : 'en']}
+            target={article[locale]}
+            usage={translationUsage}
+            onUsageChange={refreshTranslationUsage}
+            onTranslated={(translated) => {
+              setTexts(translated)
+              setPasteNotice({
+                locale,
+                message: `Translated by DeepL. Read the ${LANGUAGES[locale]} text through, and check the buttons, before saving.`,
+              })
+            }}
+          />
+        }
         onChange={(field, value) => setTexts({ [field]: value })}
         onPasteArticle={fillFromText}
       />
