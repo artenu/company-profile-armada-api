@@ -27,6 +27,8 @@ const envSchema = z.object({
   ),
   /** Fine-grained token for that one repository, with "Contents: Read and write". */
   GITHUB_TOKEN: optionalText,
+  /** DeepL API key (deepl.com → Account → API Keys). Without it the edit page has no Translate button. */
+  DEEPL_API_KEY: optionalText,
 });
 
 export type Env = z.infer<typeof envSchema>;

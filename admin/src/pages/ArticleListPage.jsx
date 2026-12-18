@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Alert, PageHeader } from '@/components/ui'
+import { Alert, PageHeader, Spinner } from '@/components/ui'
 import { ArticleListFooter } from '@/features/articles/components/ArticleListFooter'
 import { ArticleListToolbar } from '@/features/articles/components/ArticleListToolbar'
 import { ArticleTable } from '@/features/articles/components/ArticleTable'
@@ -65,7 +65,9 @@ export function ArticleListPage() {
     setError('')
     try {
       await api.publish()
-      setNotice('Website update started. The changes are live in about 3–5 minutes.')
+      setNotice(
+        'Website update started. The changes are live in about 1 minute: then refresh the website to see them.',
+      )
     } catch (e) {
       setError(e.message)
     } finally {
@@ -85,6 +87,7 @@ export function ArticleListPage() {
         actions={
           <>
             <button type="button" className="button" onClick={handlePublish} disabled={publishing}>
+              {publishing && <Spinner />}
               {publishing ? 'Starting…' : 'Publish to website'}
             </button>
             <Link to="/articles/new" className="button primary">

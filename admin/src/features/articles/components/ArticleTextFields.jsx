@@ -4,10 +4,12 @@ import { BlockEditor } from './BlockEditor'
 import { CharCount } from './CharCount'
 import { PasteArticleBox } from './PasteArticleBox'
 
-/** One language's text: title, category, excerpt and body, plus the paste box. */
-export function ArticleTextFields({ locale, text, notice, onChange, onPasteArticle }) {
+/** One language's text: title, category, excerpt and body, plus the paste box. `translate`: the
+ * TranslateBox shown above the fields. */
+export function ArticleTextFields({ locale, text, notice, translate, onChange, onPasteArticle }) {
   return (
     <section className="card tab-panel">
+      {translate}
       <PasteArticleBox onPaste={onPasteArticle} />
       {notice && (
         <p className="notice" role="status">

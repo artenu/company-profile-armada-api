@@ -308,6 +308,32 @@ a {
   background: var(--brand-dark);
   border-color: var(--brand-dark);
 }
+.button.disabled {
+  opacity: 0.55;
+  cursor: progress;
+  pointer-events: none;
+}
+/* Spinner (components/ui/Spinner.jsx): takes the text colour, so it fits any button. */
+.spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}
 .button.ghost {
   border-color: transparent;
 }
@@ -644,6 +670,23 @@ td > .badge:first-child {
   color: var(--ink);
   background: var(--white);
 }
+/* Translate button and DeepL quota above the article fields */
+.translate-box {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 1.1rem;
+  background: var(--surface);
+}
+.translate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+.translate-row .hint {
+  margin: 0;
+}
 /* "Paste a whole article" box above the article fields */
 .paste-article {
   border: 1px dashed var(--line);
@@ -733,11 +776,36 @@ textarea {
   place-items: center;
   overflow: hidden;
   font-size: 0.85rem;
+  position: relative;
 }
 .cover-preview img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Upload progress over the cover preview */
+.cover-progress {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: rgb(255 255 255 / 0.88);
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cover-progress .spinner {
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--brand);
+}
+.cover-progress progress {
+  width: 70%;
+  height: 6px;
+  accent-color: var(--brand);
 }
 
 /* Language tabs */

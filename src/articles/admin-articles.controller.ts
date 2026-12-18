@@ -53,7 +53,7 @@ export class AdminArticlesController {
     return this.articles.remove(id);
   }
 
-  /** Starts the website rebuild; the new version is live a few minutes later. */
+  /** Starts the website rebuild; the new version is live about a minute later. */
   @Post('publish')
   @HttpCode(202)
   async publish() {

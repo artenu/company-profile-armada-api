@@ -9,6 +9,7 @@ import { validateEnv, type Env } from './config/env.js';
 import { connectDatabase } from './db/database.js';
 import { HealthController } from './health.controller.js';
 import { ADMIN_DIST, UPLOADS_DIR } from './paths.js';
+import { TranslationModule } from './translation/translation.module.js';
 import { UploadsModule } from './uploads/uploads.module.js';
 
 @Module({
@@ -42,6 +43,7 @@ import { UploadsModule } from './uploads/uploads.module.js';
     AuthModule,
     ArticlesModule,
     UploadsModule,
+    TranslationModule,
   ],
   controllers: [HealthController],
 })

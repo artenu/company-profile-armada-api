@@ -40,9 +40,28 @@ export const api = {
   deleteArticle: (id) => request(`/admin/articles/${id}`, { method: 'DELETE' }),
   publish: () => request('/admin/publish', { method: 'POST' }),
 
-  uploadImage: (file) => {
-    const form = new FormData()
-    form.append('image', file)
-    return request('/admin/uploads', { method: 'POST', body: form })
-  },
+  /** One language's text ({ title, category, excerpt, body }) translated into the other (DeepL). */
+  translate: (from, text) => request('/admin/translate', { method: 'POST', body: { from, text } }),
+  /** The DeepL quota: { configured, used, limit }. */
+  translationUsage: () => request('/admin/translate/usage'),
+
+  /** `onProgress` gets the share of the file sent so far, 0–1 (fetch cannot report it, XHR can). */
+  uploadImage: (file, onProgress) =>
+    new Promise((resolve, reject) => {
+      const form = new FormData()
+      form.append('image', file)
+      const xhr = new XMLHttpRequest()
+      xhr.open('POST', '/api/admin/uploads')
+      xhr.responseType = 'json'
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress?.(event.loaded / event.total)
+      }
+      xhr.onload = () => {
+        const data = xhr.response ?? {}
+        if (xhr.status >= 200 && xhr.status < 300) return resolve(data)
+        reject(new ApiError(xhr.status, [data.message ?? `Request failed (${xhr.status})`].flat()))
+      }
+      xhr.onerror = () => reject(new ApiError(0, ['The upload failed: check the connection']))
+      xhr.send(form)
+    }),
 }

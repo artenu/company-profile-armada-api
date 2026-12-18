@@ -118,7 +118,9 @@ One-time:
 3. **Setup Node.js App** → Create: Node 22 (22.12 or newer), Production, application root e.g.
    `armada-cms` (outside `public_html`), URL `cms.armada.co.id`, startup file `dist/main.js`.
 4. Put a `.env` in the application root (see `.env.example`): `NODE_ENV=production`,
-   `DATABASE_URL`, `PUBLIC_URL=https://cms.armada.co.id`, `GITHUB_REPO`, `GITHUB_TOKEN`.
+   `DATABASE_URL`, `PUBLIC_URL=https://cms.armada.co.id`, `GITHUB_REPO`, `GITHUB_TOKEN`, and
+   optionally `DEEPL_API_KEY` (deepl.com → Account → API Keys) for the Translate button on the
+   edit page.
 5. `GITHUB_TOKEN`: GitHub → Settings → Developer settings → Fine-grained tokens: only the website
    repository, permission **Contents: Read and write**. Renew it before it expires.
 6. In the **website** repo, GitHub → Settings → Secrets and variables → Actions → Variables:
